@@ -36,7 +36,10 @@ export function decideAdmission(policy, mapped, names) {
 }
 export function processRequest(input, endpoint, policies, context, raw) {
   validateEnabledEvents(endpoint);
-  const matches = Object.entries(endpoint.eventReceivers || {}).filter(([event,r]) => endpoint.events.includes(event) && evaluatePolicy({...r.receivePolicy,mode:'and'},context));
+  const enabledEvents = new Set(endpoint.eventsMode === 'all'
+    ? [...(endpoint.events || []), ...(endpoint.eventTypes || [])]
+    : endpoint.events || []);
+  const matches = Object.entries(endpoint.eventReceivers || {}).filter(([event,r]) => enabledEvents.has(event) && evaluatePolicy({...r.receivePolicy,mode:'and'},context));
   if (!matches.length) return {ignored:'receive_conditions'};
   if (matches.length > 1) throw Error('ambiguous_event_rules');
   const [event,receiver] = matches[0];
