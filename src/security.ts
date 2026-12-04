@@ -1,10 +1,12 @@
+import type { IncomingHttpHeaders } from "node:http";
+import type { Endpoint } from "./types.js";
 import { createHash, createHmac, timingSafeEqual } from "node:crypto";
 import { lookup } from "node:dns/promises";
 import { isIP } from "node:net";
 const digest = (v) => createHash("sha256").update(v).digest();
 export const equal = (a, b) =>
   timingSafeEqual(digest(String(a)), digest(String(b)));
-export function authenticate(endpoint, headers, raw, now = Date.now()) {
+export function authenticate(endpoint: Pick<Endpoint, "secret" | "auth"> & Partial<Pick<Endpoint, "previousSecret" | "authHeader">>, headers: IncomingHttpHeaders, raw: Buffer, now = Date.now()) {
   const keys = [endpoint.secret, endpoint.previousSecret].filter(Boolean);
   if (endpoint.auth === "hmac-sha256") {
     const timestamp = headers["x-webhook-timestamp"];
@@ -35,7 +37,7 @@ export function authenticate(endpoint, headers, raw, now = Date.now()) {
     keys.some((key) => equal(headers[header], key))
   );
 }
-export function publicAddress(address) {
+export function publicAddress(address: string) {
   if (isIP(address) === 4) {
     const [a, b] = address.split(".").map(Number);
     return !(
@@ -56,7 +58,7 @@ export function publicAddress(address) {
   }
   return false;
 }
-export async function resolveCallback(url, hosts, resolver = lookup) {
+export async function resolveCallback(url: string, hosts: string[], resolver = lookup) {
   const u = new URL(url);
   if (
     u.protocol !== "https:" ||

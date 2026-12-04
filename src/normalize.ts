@@ -1,9 +1,10 @@
+import type { Endpoint } from "./types.js";
 import { pathValues, composeText } from "./text.js";
 import { evaluatePolicy } from "./policy.js";
 import { createHash } from "node:crypto";
 import { EventSchema } from "./schema.js";
 import { valueAt } from "./policy.js";
-export function normalizeEvent(body, endpoint, context, raw) {
+export function normalizeEvent(body, endpoint: Endpoint & { fields?: Endpoint["eventReceivers"][string]["fields"] }, context, raw) {
   if (endpoint.inputMode !== "custom") {
     const path = endpoint.mapping?.text;
     if (!path || path === "text") return EventSchema.parse(body);
@@ -75,7 +76,7 @@ export function normalizeEvent(body, endpoint, context, raw) {
   });
 }
 
-export function receiveEvent(body, endpoint, context, raw) {
+export function receiveEvent(body, endpoint: Endpoint, context, raw) {
   const configured = Object.entries(endpoint.eventReceivers || {}).filter(
     ([name]) => endpoint.eventsMode === "all" || endpoint.events.includes(name),
   );

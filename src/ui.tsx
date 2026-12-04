@@ -1,8 +1,9 @@
+import type { EndpointDraft as Endpoint, ReceiverDraft as Receiver } from "./types.js";
 import { randomUUID } from "./uuid.js";
 import { eventAdmission } from "./event-admission.js";
 import { textPaths } from "./text.js";
 import React, { useState } from "react";
-export const createSource = () => ({
+export const createSource = (): Endpoint => ({
   id: randomUUID(),
   name: "",
   description: "",
@@ -49,7 +50,7 @@ const receiveCss = `
 .wb .wb-receive-rules .filter>button{padding:4px;min-width:28px}
 @container(max-width:650px){.wb .wb-receive-rules>.filter{grid-template-columns:1fr 1fr}.wb .wb-receive-rules>.wb-filter-labels{display:none}.wb .wb-receive-body{padding:12px}.wb .wb-receive-body>label{grid-template-columns:90px minmax(0,1fr);gap:8px!important}.wb .wb-receive-body>p{margin-left:0}}
 `;
-function EventExample({ event, auth, authHeader, receiver }) {
+function EventExample({ event, auth, authHeader, receiver }: { event: string; auth: string; authHeader?: string; receiver?: Receiver }) {
   const custom = receiver?.inputMode === "custom";
   const body = Object.create(null);
   const extras = [];
@@ -134,7 +135,7 @@ function EventExample({ event, auth, authHeader, receiver }) {
     </span>
   );
 }
-function Button({ className = "", ...props }) {
+function Button({ className = "", ...props }: React.ButtonHTMLAttributes<HTMLButtonElement>) {
   return (
     <button
       className={`dt-btn dt-btn-ghost dt-btn-sm ${className}`}
@@ -142,10 +143,10 @@ function Button({ className = "", ...props }) {
     />
   );
 }
-function Select(props) {
+function Select(props: React.SelectHTMLAttributes<HTMLSelectElement>) {
   return <select className="dt-select" {...props} />;
 }
-export function Shell({ children }) {
+export function Shell({ children }: React.PropsWithChildren) {
   return (
     <div className="wb">
       <style>{css + receiveCss}</style>
@@ -153,7 +154,7 @@ export function Shell({ children }) {
     </div>
   );
 }
-const Field = ({ label, inline = false, ...props }) => (
+const Field = ({ label, inline = false, ...props }: React.InputHTMLAttributes<HTMLInputElement> & { label?: React.ReactNode; inline?: boolean }) => (
   <label
     style={
       inline
@@ -176,7 +177,7 @@ export function WebhookSources({
   saved = [],
   onPolicy,
   baseUrl = "http://127.0.0.1:9088",
-}) {
+}: { value: Endpoint[]; saved?: Endpoint[]; onChange: (value: Endpoint[]) => void; onPolicy?: () => void; baseUrl?: string }) {
   const endpoints = Array.isArray(value) ? value : [];
   const savedEndpoints = Array.isArray(saved) ? saved : [];
   return (
@@ -221,17 +222,17 @@ export function WebhookSources({
 }
 export function SourceEditor({
   endpoint: e,
-  error,
+  error = undefined,
   saved,
   onChange,
   onDiscard,
   onRemove,
   onPolicy,
   baseUrl,
-}) {
+}: { endpoint: Endpoint; saved?: Endpoint; error?: string; onChange: (patch: Partial<Endpoint>) => void; onDiscard: () => void; onRemove?: () => void; onPolicy?: () => void; baseUrl: string }) {
   const [notice, setNotice] = useState("");
-  const [unnamedEvents, setUnnamedEvents] = useState(() => new Set());
-  const [nameErrors, setNameErrors] = useState({});
+  const [unnamedEvents, setUnnamedEvents] = useState(() => new Set<string>());
+  const [nameErrors, setNameErrors] = useState<Record<string, string>>({});
   const checkEventName = (input, event) => {
     const name = input.value.trim();
     const duplicate = name !== event && [...(e.eventTypes || []), ...(e.events || [])].includes(name);
@@ -539,7 +540,7 @@ export function WebhookPolicies({
   endpoints = [],
   endpointId,
   hideTabs = false,
-}) {
+}: { value: string; onChange: (value: string) => void; endpoints?: Endpoint[]; endpointId?: string; hideTabs?: boolean }) {
   const [selected, setSelected] = useState("");
   let policies;
   try {
@@ -731,7 +732,7 @@ export {
   WebhookSourcePanel,
   WebhookToolbarProvider,
   WebhookToolbar,
-} from "./source-panel.jsx";
+} from "./source-panel.js";
 
 export function endpointBots(bots, endpoint) {
   return (Array.isArray(bots) ? bots : []).filter((b) =>

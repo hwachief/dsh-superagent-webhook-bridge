@@ -1,3 +1,5 @@
+import type { SourceContext } from "./types.js";
+interface PluginContext { orchestrator: { sources: { register(kind: typeof webhookKind): (() => void); policyPart(id: string): { eventPoliciesJson?: string } }; context(kind: typeof webhookKind): SourceContext }; effect(callback: () => void | (() => void | Promise<void>)): void }
 import { createServer } from "node:http";
 import { RuntimeSchema } from "./schema.js";
 import { webhookKind } from "./kind.js";
@@ -18,11 +20,11 @@ export { webhookKind };
 export { Config } from "./config.js";
 export const name = "dsh-superagent-webhook-bridge";
 export const inject = ["orchestrator"];
-export function apply(ctx, input = {}) {
+export function apply(ctx: PluginContext, input: unknown = {}) {
   const config = RuntimeSchema.parse(input),
     host = ctx.orchestrator;
   const controller = new AbortController();
-  let source;
+  let source: SourceContext;
   const kind = {
     ...webhookKind,
     facts: () => ({
@@ -50,10 +52,11 @@ export function apply(ctx, input = {}) {
     server.on("error", () =>
       report("error", "Webhook listener failed; check bind address and port"),
     );
+    const listenerPort = () => { const address = server.address(); return address && typeof address === "object" ? address.port : config.port; };
     server.listen(config.port, config.host, () =>
       report(
         "ready",
-        `Webhook listener ready on ${config.host}:${server.address().port}`,
+        `Webhook listener ready on ${config.host}:${listenerPort()}`,
       ),
     );
     const tick = () => {
@@ -84,7 +87,7 @@ export function apply(ctx, input = {}) {
       stopped = true;
       clearInterval(timer);
       controller.abort();
-      await new Promise((resolve) => {
+      await new Promise<void>((resolve) => {
         server.close(() => resolve());
         server.closeAllConnections();
       });

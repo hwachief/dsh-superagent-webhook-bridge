@@ -8,6 +8,12 @@ Node.js >=22.19，DSH `^0.2.1-alpha.2`，提供 `orchestrator` 服务的 dsh-sup
 
 后端是独立插件，卸载注销来源并关闭监听，数据保留在宿主 SQLite。**完整卡片界面需要显式前端适配**：上游尚无自定义字段渲染扩展点，本包提供可撤销脚本，只为宿主 `src/client/settings-kit.tsx` 增加字段渲染分支及首次开启时创建单个空白来源的逻辑。单独安装 npm 包不会自动修改宿主；未适配时保留原生表格与 JSON 文本编辑。
 
+## TypeScript 开发
+
+维护源码全部使用 TypeScript：`src/*.ts` 为后端逻辑，`src/*.tsx` 为 React 页面，`scripts/*.ts` 为工具脚本，`tests/*.ts` 为测试。配置与事件类型从 Zod schema 推导，页面 DOM、CSS 和宿主集成方式保持兼容。
+
+`npm run check` 执行 TypeScript 类型检查；`npm run build` 生成 `lib/` 下的运行代码和类型声明，以及 `dist/scripts/` 下的安装工具。生成的 JavaScript 是 Node.js/浏览器运行所需的编译产物，无需手工维护。开发脚本使用 `tsx scripts/<名称>.ts` 执行；安装后使用 `dist/scripts/<名称>.mjs`。
+
 ## 构建与安装
 
 ```powershell
@@ -24,7 +30,7 @@ npm pack
 
 ```powershell
 npm install D:/work/project/dsh/dsh-superagent-webhook-bridge/dsh-superagent-webhook-bridge-1.1.10.tgz
-node node_modules/dsh-superagent-webhook-bridge/scripts/integrate-ui.mjs .
+node node_modules/dsh-superagent-webhook-bridge/dist/scripts/integrate-ui.mjs .
 npm run typecheck
 npm run build
 ```
@@ -32,7 +38,7 @@ npm run build
 重启对应 profile。脚本幂等，保留 `.webhook-bridge.bak`；结构或备份不匹配时拒绝写入。恢复后重建：
 
 ```powershell
-node node_modules/dsh-superagent-webhook-bridge/scripts/integrate-ui.mjs . --remove
+node node_modules/dsh-superagent-webhook-bridge/dist/scripts/integrate-ui.mjs . --remove
 npm run build
 ```
 
@@ -115,7 +121,7 @@ X-Webhook-Key: <该来源密钥>
 
 本版本包含：自定义 JSON 接收、每事件独立接收条件和映射、问题主体多字段提取、数组索引与通配符、`{{字段路径}}` 文本模板，以及自定义认证请求头。请在来源卡片展开对应事件的“接收规则与问题主体”配置。自定义 JSON 的问题主体留空时使用完整数据；模板中的文字、标点和换行会保留。
 
-**交付安装必须完成两个步骤**：插件管理器安装 tgz 只启用后端；来源卡片与评估页面还需在实际运行的 Super-agent 源码目录执行本包 `scripts/integrate-ui.mjs`，重新构建宿主并重启对应服务。仅重启或仅安装 tgz 不会更新宿主客户端。Docker 部署应将适配后的构建纳入镜像或持久部署目录，避免重建容器丢失。
+**交付安装必须完成两个步骤**：插件管理器安装 tgz 只启用后端；来源卡片与评估页面还需在实际运行的 Super-agent 源码目录执行本包 `dist/scripts/integrate-ui.mjs`，重新构建宿主并重启对应服务。仅重启或仅安装 tgz 不会更新宿主客户端。Docker 部署应将适配后的构建纳入镜像或持久部署目录，避免重建容器丢失。
 
 升级已有前端适配时，先使用原版本脚本执行 `--remove`，再安装新版并执行适配。脚本发现已有不同版本文件会拒绝覆盖，不能把失败提示当作安装完成。
 
@@ -133,7 +139,7 @@ Docker 环境必须在容器内部执行，宿主源码通常是 `/opt/superagen
 
 宿主必须有完整源码、已安装的构建依赖及可写目录。插件管理器安装不保证执行 npm 生命周期脚本，因此不使用 postinstall 冒充自动完成前端部署。
 
-已有旧版适配时，先用**原版本** `scripts/integrate-ui.mjs <宿主目录> --remove` 撤销，再运行上述入口。遇到冲突会明确报错，不覆盖人工修改。Docker 重建时应将此命令写入镜像构建流程。
+已有旧版适配时，先用**原版本** `dist/scripts/integrate-ui.mjs <宿主目录> --remove` 撤销，再运行上述入口。遇到冲突会明确报错，不覆盖人工修改。Docker 重建时应将此命令写入镜像构建流程。
 
 ## 1.1.9 安装行为
 
@@ -148,7 +154,7 @@ Docker 环境必须在容器内部执行，宿主源码通常是 `/opt/superagen
 
 旧 inputMode、mapping、来源级 receivePolicy、旧 eventPolicies/rules、自动发送者和历史密钥不参与当前 HTTP 流程；隐藏的外部回调不启用。密钥取页面的访问密钥，认证头名称取页面配置。候选遵循宿主评估模式与接单规则；直接准入通过宿主工单与 worker 调度流程，仍遵守暂停与并发设置。
 
-部署除重建前端外，还需执行 `node scripts/integrate-flow.mjs <superagent-root>` 并重建宿主后端；`install-host.mjs` 已包含此步骤。脚本为修改过的宿主源码保留 `.webhook-flow.bak`。测试：`npm test`、`npm run test:host`、宿主 `npm run typecheck` 与 `npm run build`。
+部署除重建前端外，还需执行 `node dist/scripts/integrate-flow.mjs <superagent-root>` 并重建宿主后端；`install-host.mjs` 已包含此步骤。脚本为修改过的宿主源码保留 `.webhook-flow.bak`。测试：`npm test`、`npm run test:host`、宿主 `npm run typecheck` 与 `npm run build`。
 
 认证、接收条件和映射校验通过后，接口返回 HTTP 202 queued，表示接收成功。评估结果为 ignore（包括未配置评估条件）也正常入队并在宿主评估列表记录“忽略”，不创建 worker 工单；只有接收条件不匹配才在接收阶段返回 filtered / receive_conditions。
 

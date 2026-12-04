@@ -1,9 +1,10 @@
+import type { EventPolicy, InputContext, Policy } from "./types.js";
 import { RE2 } from "re2-wasm";
 import { extract } from "./json-path.js";
 export function valueAt(payload, path) {
   return extract(payload, path);
 }
-export function evaluatePolicy(policy, context) {
+export function evaluatePolicy(policy: EventPolicy | undefined, context: InputContext) {
   if (!policy?.filters?.length) return true;
   const values = policy.filters.map((f) => {
     const root = context[f.source];
@@ -33,7 +34,7 @@ export function evaluatePolicy(policy, context) {
   });
   return policy.mode === "or" ? values.some(Boolean) : values.every(Boolean);
 }
-export function evaluate(rules, endpoint, event, payload) {
+export function evaluate(rules: Policy["rules"], endpoint: string, event: string, payload: unknown) {
   const rows = rules.filter(
     (r) => r.endpoint === endpoint && r.event === event,
   );

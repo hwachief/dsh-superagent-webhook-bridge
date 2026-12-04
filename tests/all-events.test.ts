@@ -1,3 +1,5 @@
+import type { Server } from "node:http";
+function port(server: Server): number { const address = server.address(); if (!address || typeof address === "string") throw Error("TCP address expected"); return address.port; }
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { createServer } from 'node:http';
@@ -19,7 +21,7 @@ for (const mode of ['all', 'selected']) {
       eventReceivers: { created: receiver },
     });
     const rows = new Map();
-    const source = {
+    const source = { configured: () => true, receive: async () => "stored",
       config: () => ({ endpoints: [endpoint] }),
       atomic: work => work(),
       state: {
@@ -33,7 +35,7 @@ for (const mode of ['all', 'selected']) {
     server.listen(0, '127.0.0.1');
     await once(server, 'listening');
     try {
-      const response = await fetch(`http://127.0.0.1:${server.address().port}/hooks/local`, {
+      const response = await fetch(`http://127.0.0.1:${port(server)}/hooks/local`, {
         method: 'POST', headers: { 'content-type': 'application/json', 'x-webhook-key': endpoint.secret },
         body: JSON.stringify({ type: 'created', message: 'local only' }),
       });
@@ -42,7 +44,7 @@ for (const mode of ['all', 'selected']) {
       assert.equal(receipt.status, mode === 'all' ? 'queued' : 'filtered');
       assert.equal(rows.size, mode === 'all' ? 1 : 0);
       if (mode === 'all') {
-        const query = await fetch(`http://127.0.0.1:${server.address().port}/hooks/local/receipts/${receipt.id}`, {
+        const query = await fetch(`http://127.0.0.1:${port(server)}/hooks/local/receipts/${receipt.id}`, {
           headers: { 'x-webhook-key': endpoint.secret },
         });
         assert.equal(query.status, 200);

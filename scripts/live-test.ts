@@ -6,7 +6,7 @@ const headers = {
   "x-orchestrator-request": "1",
   "content-type": "application/json",
 };
-async function api(path, method = "GET", body) {
+async function api(path, method = "GET", body = undefined) {
   const r = await fetch(base + "/orchestrator/api/" + path, {
     method,
     headers,

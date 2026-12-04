@@ -37,7 +37,7 @@ export function installFrontend() {
     );
   const result = spawnSync(
     process.execPath,
-    [fileURLToPath(new URL("./install-host.mjs", import.meta.url)), root],
+    [fileURLToPath(new URL("../dist/scripts/install-host.mjs", import.meta.url)), root],
     { stdio: "inherit", env: process.env },
   );
   if (result.error || result.status !== 0)
@@ -52,4 +52,7 @@ if (
   process.argv[1] &&
   resolve(process.argv[1]) === fileURLToPath(import.meta.url)
 )
-  installFrontend();
+  // A source checkout installs build tools before dist exists. Published packages
+  // include dist and retain the automatic host installation behavior.
+  if (existsSync(new URL("../dist/scripts/install-host.mjs", import.meta.url)))
+    installFrontend();

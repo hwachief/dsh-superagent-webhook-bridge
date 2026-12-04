@@ -1,8 +1,11 @@
+import type { RequestListener } from "node:http";
+import type { SourceContext, RuntimeConfig } from "./types.js";
+import type { Inbox } from "./inbox.js";
 import { processRequest } from "./pipeline.js";
 import { authenticate } from "./security.js";
 const fail = (status, code) => Object.assign(new Error(code), { status });
-export function createHandler(source, orchestrator, inbox, config) {
-  const buckets = new Map();
+export function createHandler(source: Pick<SourceContext, "config">, orchestrator: unknown, inbox: Inbox, config: RuntimeConfig): RequestListener {
+  const buckets = new Map<string, { since: number; count: number }>();
   let active = 0;
   return async (req, res) => {
     const reply = (status, data) => {

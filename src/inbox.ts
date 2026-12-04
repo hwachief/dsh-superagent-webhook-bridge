@@ -1,3 +1,4 @@
+import type { SourceContext, RuntimeConfig, EventBody, Receipt } from "./types.js";
 import { decideAdmission } from "./pipeline.js";
 import { createHash } from "node:crypto";
 const family = { prefix: "webhook-bridge:v1:receipt:" };
@@ -15,7 +16,7 @@ const hash = (value) =>
   createHash("sha256")
     .update(JSON.stringify(canonical(value)))
     .digest("hex");
-export function normalize(endpoint, body) {
+export function normalize(endpoint: string, body: EventBody) {
   const id = hash([endpoint, body.id]);
   const thread = hash([endpoint, body.thread ?? body.id]);
   return {
@@ -35,10 +36,17 @@ export function normalize(endpoint, body) {
   };
 }
 export class Inbox {
+  busy = false;
+  source: Omit<SourceContext, "report">;
+  config: RuntimeConfig;
+  clock: () => number;
+  random: () => number;
+  signal?: AbortSignal;
+  readPolicy: () => { eventPoliciesJson?: string };
   constructor(
-    source,
-    config,
-    { clock = Date.now, random = Math.random, signal, readPolicy = () => ({}) } = {},
+    source: Omit<SourceContext, "report">,
+    config: RuntimeConfig,
+    { clock = Date.now, random = Math.random, signal, readPolicy = () => ({}) }: { clock?: () => number; random?: () => number; signal?: AbortSignal; readPolicy?: () => { eventPoliciesJson?: string } } = {},
   ) {
     this.readPolicy = readPolicy;
     this.source = source;
@@ -50,16 +58,16 @@ export class Inbox {
   key(endpoint, id) {
     return family.prefix + hash([endpoint, id]);
   }
-  rows() {
+  rows(): [string, Receipt][] {
     return this.source.state
       .keys(family)
-      .map((key) => [key, this.source.state.get(key)])
+      .map((key) => [key, this.source.state.get(key)] satisfies [string, Receipt])
       .filter(([, v]) => v);
   }
   get(endpoint, id) {
     return this.source.state.get(this.key(endpoint, id));
   }
-  enqueue(endpoint, body) {
+  enqueue(endpoint: string, body: EventBody) {
     return this.source.atomic(() => {
       const key = this.key(endpoint, body.id),
         fingerprint = hash(body),
@@ -88,7 +96,7 @@ export class Inbox {
           this.config.maxInboxBytes
       )
         throw Object.assign(new Error("inbox_capacity"), { status: 503 });
-      const receipt = {
+      const receipt: Receipt = {
         endpoint,
         externalId: body.id,
         fingerprint,

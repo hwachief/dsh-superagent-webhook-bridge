@@ -93,6 +93,7 @@ export const EndpointSchema = z
 export const ConfigSchema = z.preprocess(
   (v) => {
     if (!v || typeof v !== "object") return v;
+    if (!("endpoints" in v)) return v;
     return {
       ...v,
       endpoints: Array.isArray(v.endpoints)

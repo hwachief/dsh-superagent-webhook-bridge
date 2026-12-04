@@ -1,7 +1,7 @@
 import { randomUUID } from "./uuid.js";
 import { validateEnabledEvents } from "./event-validation.js";
 import React, { useEffect, useState, createContext, useContext } from "react";
-import { createSource, SourceEditor, Shell } from "./ui.jsx";
+import { createSource, SourceEditor, Shell } from "./ui.js";
 
 const same = (a, b) => JSON.stringify(a) === JSON.stringify(b);
 const editable = (e) => ({ ...e, secret: "" });
@@ -137,12 +137,12 @@ export function WebhookSourcePanel({ source, call, reload, onPolicy }) {
   );
 }
 function ManagedCard({
-  saved,
-  initial,
+  saved = undefined,
+  initial = undefined,
   commit,
   baseUrl,
   onPolicy,
-  onRemoveDraft,
+  onRemoveDraft = undefined,
 }) {
   const [baseline, setBaseline] = useState(saved),
     [value, setValue] = useState(() => (saved ? editable(saved) : initial)),

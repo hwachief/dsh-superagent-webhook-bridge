@@ -7,13 +7,13 @@ export async function deliver(
   message,
   hosts,
   signal,
-  { resolver, transport = request } = {},
+  { resolver, transport = request }: { resolver?: Parameters<typeof resolveCallback>[2]; transport?: typeof request } = {},
 ) {
   signal = signal
     ? AbortSignal.any([signal, AbortSignal.timeout(10000)])
     : AbortSignal.timeout(10000);
   signal.throwIfAborted();
-  const { url, record } = await new Promise((resolve, reject) => {
+  const { url, record } = await new Promise<Awaited<ReturnType<typeof resolveCallback>>>((resolve, reject) => {
     const finish = (fn, value) => {
       signal.removeEventListener("abort", abort);
       fn(value);
@@ -37,7 +37,7 @@ export async function deliver(
   const signature = createHmac("sha256", endpoint.callbackSecret)
     .update(timestamp + "." + body)
     .digest("hex");
-  await new Promise((resolve, reject) => {
+  await new Promise<void>((resolve, reject) => {
     const req = transport(
       url,
       {

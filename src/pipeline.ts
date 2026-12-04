@@ -1,3 +1,5 @@
+import type { EventPolicy, InputContext } from "./types.js";
+import type { Endpoint, Receiver } from "./types.js";
 import { eventAdmission } from "./event-admission.js";
 import { validateEnabledEvents } from "./event-validation.js";
 import { randomUUID } from "node:crypto";
@@ -6,7 +8,7 @@ import { evaluatePolicy } from "./policy.js";
 import { extract } from "./json-path.js";
 export { extract } from "./json-path.js";
 const forbidden = new Set(["__proto__","prototype","constructor"]);
-export function mapFields(input, fields = []) {
+export function mapFields(input, fields: Receiver["fields"] = []) {
   const result = {};
   for (const {name,type,expression} of fields) {
     const keys = name.split('.');
@@ -26,7 +28,7 @@ export function mapFields(input, fields = []) {
   return result;
 }
 // One action belongs to the event; all field conditions share the event's AND/OR mode.
-export function decideAdmission(policy, mapped, names) {
+export function decideAdmission(policy: EventPolicy | undefined, mapped: unknown, names: string[]) {
   const action = eventAdmission(policy);
   if (!['ignore','accept','candidate'].includes(action)) return 'ignore';
   const rows = (policy?.filters || []).filter(f => f.field || f.op || f.value);
@@ -34,7 +36,7 @@ export function decideAdmission(policy, mapped, names) {
   if (rows.some(f => !f.field || !f.op || !names.includes(f.field))) return 'ignore';
   return evaluatePolicy({mode:policy.mode,filters:rows.map(f=>({...f,source:'payload'}))},{payload:mapped}) ? action : 'ignore';
 }
-export function processRequest(input, endpoint, policies, context, raw) {
+export function processRequest(input, endpoint: Endpoint, policies, context, raw) {
   validateEnabledEvents(endpoint);
   const enabledEvents = new Set(endpoint.eventsMode === 'all'
     ? [...(endpoint.events || []), ...(endpoint.eventTypes || [])]

@@ -1,3 +1,5 @@
+import type { Server } from "node:http";
+function port(server: Server): number { const address = server.address(); if (!address || typeof address === "string") throw Error("TCP address expected"); return address.port; }
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { createServer } from 'node:http';
@@ -26,7 +28,7 @@ async function fixture(t, endpointChanges = {}, runtimeChanges = {}) {
   const server = createServer(createHandler(source, {}, inbox, runtime));
   server.listen(0, '127.0.0.1'); await once(server, 'listening');
   t.after(async () => { server.closeAllConnections(); await new Promise(resolve => server.close(resolve)); });
-  const url = `http://127.0.0.1:${server.address().port}/hooks/local`;
+  const url = `http://127.0.0.1:${port(server)}/hooks/local`;
   return { source, runtime, inbox, received,
     disable: () => { config = undefined; },
     fail: value => { fails = value; },

@@ -164,3 +164,6 @@ vite.config.ts.timestamp-*
 
 
 .local-*
+
+# TypeScript build artifacts
+/lib/

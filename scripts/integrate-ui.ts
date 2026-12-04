@@ -100,17 +100,17 @@ function page(source) {
     source
   );
 }
-const adapters = [
+const adapters: [string, (source: string) => string][] = ([
   ["settings-kit.tsx", settings],
   ["source.tsx", sources],
   ["eval.tsx", evaluation],
   ["settings.tsx", page],
-].filter(([file]) => existsSync(join(root, "src/client", file)));
+] satisfies [string, (source: string) => string][]).filter(([file]) => existsSync(join(root, "src/client", file)));
 if (!adapters.some(([file]) => file === "settings-kit.tsx"))
   throw Error("Missing host settings renderer");
 const assets = [
-  ["webhook-bridge-ui.js", "../lib/ui.js"],
-  ["webhook-bridge-ui.d.ts", "../lib/ui.d.ts"],
+  ["webhook-bridge-ui.js", "../../lib/ui.js"],
+  ["webhook-bridge-ui.d.ts", "../../lib/ui.d.ts"],
 ].map(([file, asset]) => ({
   path: join(root, "src/client", file),
   content: readFileSync(new URL(asset, import.meta.url), "utf8"),

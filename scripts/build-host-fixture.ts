@@ -1,5 +1,5 @@
 import { spawnSync } from "node:child_process";
-const integration = spawnSync(process.execPath,["scripts/integrate-flow.mjs",".reference-superagent"],{stdio:"inherit"});
+const integration = spawnSync(process.execPath,["dist/scripts/integrate-flow.mjs",".reference-superagent"],{stdio:"inherit"});
 if (integration.status !== 0) throw Error("Host flow integration failed");
 import { build } from "esbuild";
 import { mkdirSync } from "node:fs";

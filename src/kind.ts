@@ -1,3 +1,4 @@
+import type { Endpoint, Policy, Trigger } from "./types.js";
 import { decideAdmission } from "./pipeline.js";
 import { ConfigSchema, PolicySchema } from "./schema.js";
 const label = (zh, en = zh) => ({ zh, en });
@@ -10,15 +11,15 @@ const select = (key, zh, values) => ({
 });
 export const webhookKind = {
   kind: "webhook",
-  discoverSources(config) {
+  discoverSources(config: { endpoints: Endpoint[] }) {
     return config.endpoints.map(endpoint => ({
       id: endpoint.id, name: endpoint.name || endpoint.id,
       enabled: endpoint.enabled,
       events: [...new Set([...(endpoint.events || []), ...(endpoint.eventTypes || [])])],
     }));
   },
-  identifySource(trigger) { return trigger.meta.endpoint; },
-  identifyEvent(trigger) { return trigger.meta.event; },
+  identifySource(trigger: Trigger) { return trigger.meta.endpoint; },
+  identifyEvent(trigger: Trigger) { return trigger.meta.event; },
   title: label("Webhook"),
   description: label("独立来源与事件订阅，可靠入队后交给 Super-agent 评估。"),
   health: ["webhook"],
@@ -42,14 +43,14 @@ export const webhookKind = {
       ],
     },
   ],
-  scope({ meta }, config) {
+  scope({ meta }: Trigger, config: { endpoints: Endpoint[] }) {
     const e = config.endpoints.find((e) => e.id === meta.endpoint);
     return e?.enabled &&
       (e.eventsMode === "all" || e.events.includes(meta.event))
       ? { listened: true, observed: true, row: e.id }
       : { listened: false, reason: "source_disabled" };
   },
-  eventAdmission({ meta }, config, policy) {
+  eventAdmission({ meta }: Trigger, config: { endpoints: Endpoint[] }, policy: Policy) {
     if (!meta.webhookMapped || typeof meta.webhookMapped !== 'object') return undefined;
     const endpoint = config.endpoints.find(e => e.id === meta.endpoint);
     const fields = endpoint?.eventReceivers?.[meta.event]?.fields || [];
@@ -78,7 +79,7 @@ export const webhookKind = {
       },
       text("eventPoliciesJson", "Webhook 事件条件 JSON"),
     ],
-    rows(config) {
+    rows(config: { endpoints: Endpoint[] }) {
       return config.endpoints.map((e) => ({
         id: e.id,
         label: e.name || e.id,
