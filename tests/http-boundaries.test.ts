@@ -49,14 +49,14 @@ test('rejects malformed JSON and invalid mapped values without exposing credenti
     assert.ok(!JSON.stringify(response.body).includes(key));
   }
   for (const body of ['null', '[]', '"string"']) {
-    assert.deepEqual((await f.request(body)).body, { status: 'filtered', reason: 'receive_conditions' });
+    assert.deepEqual((await f.request(body)).body, { errorCode: 'receive_conditions', reason: '请求未匹配任何已启用事件的接收条件' });
   }
   assert.equal(f.inbox.rows().length, 0);
 });
 
 test('rejects ambiguous event receivers before creating a receipt', async t => {
   const f = await fixture(t, { events: ['created', 'other'], eventReceivers: { created: receiver(), other: receiver() } });
-  assert.deepEqual((await f.request()).body, { error: 'ambiguous_event_rules' });
+  assert.deepEqual((await f.request()).body, { errorCode: 'ambiguous_event_rules', reason: '请求同时匹配多个事件，请调整接收条件' });
   assert.equal(f.inbox.rows().length, 0);
 });
 
@@ -117,4 +117,17 @@ test('concurrent duplicate bodies have independent IDs; retries preserve accepte
   await restarted.tick();
   assert.equal(restarted.get('local', id).status, 'stored');
   assert.equal(f.received[0].channel.address.eventId, id);
+});
+
+test('default is 100 MiB and accepts 2 MiB JSON', async t => {
+ const f = await fixture(t);
+ assert.equal(f.runtime.maxBodyBytes, 104857600);
+ const response = await f.request(JSON.stringify({event:'created',message:'x'.repeat(2097152)}));
+ assert.equal(response.status,202); assert.equal(typeof response.body.id,'string'); assert.equal(response.body.status,'queued');
+});
+test('errors have codes and Chinese reasons', async t => {
+ const f = await fixture(t, {}, {maxBodyBytes:1024});
+ for (const response of [await f.request('{'),await f.request(event, {'x-webhook-key':'wrong'}),await f.request('x'.repeat(1025))]) {
+ assert.deepEqual(Object.keys(response.body).sort(), ['errorCode','reason']); assert.match(response.body.reason, /[\u4e00-\u9fff]/);
+ }
 });

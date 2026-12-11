@@ -39,9 +39,10 @@ for (const mode of ['all', 'selected']) {
         method: 'POST', headers: { 'content-type': 'application/json', 'x-webhook-key': endpoint.secret },
         body: JSON.stringify({ type: 'created', message: 'local only' }),
       });
-      assert.equal(response.status, 202);
+      assert.equal(response.status, mode === 'all' ? 202 : 422);
       const receipt = await response.json();
-      assert.equal(receipt.status, mode === 'all' ? 'queued' : 'filtered');
+      if (mode === 'all') assert.equal(receipt.status, 'queued');
+      else assert.equal(receipt.errorCode, 'receive_conditions');
       assert.equal(rows.size, mode === 'all' ? 1 : 0);
       if (mode === 'all') {
         const query = await fetch(`http://127.0.0.1:${port(server)}/hooks/local/receipts/${receipt.id}`, {

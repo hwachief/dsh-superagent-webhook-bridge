@@ -190,7 +190,7 @@ export const RuntimeSchema = z
       .union([z.url().refine((v) => /^https?:/.test(v)), z.literal("")])
       .default(""),
     port: z.number().int().min(0).max(65535).default(9088),
-    maxBodyBytes: z.number().int().min(1024).max(10485760).default(1048576),
+    maxBodyBytes: z.number().int().min(1024).max(104857600).default(104857600),
     maxInboxBytes: z
       .number()
       .int()

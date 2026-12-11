@@ -9,7 +9,7 @@ export const Config = s.object({
     .default("0.0.0.0")
     .description("Webhook 绑定地址，默认监听所有网卡；仅本机访问可设置 127.0.0.1"),
   port: s.number().min(1).max(65535).step(1).default(9088),
-  maxBodyBytes: s.number().min(1024).max(10485760).step(1).default(1048576),
+  maxBodyBytes: s.number().min(1024).max(104857600).step(1).default(104857600),
   maxPending: s.number().min(1).max(100000).step(1).default(10000),
   maxInboxBytes: s
     .number()

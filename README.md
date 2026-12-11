@@ -159,3 +159,9 @@ Docker 环境必须在容器内部执行，宿主源码通常是 `/opt/superagen
 认证、接收条件和映射校验通过后，接口返回 HTTP 202 queued，表示接收成功。评估结果为 ignore（包括未配置评估条件）也正常入队并在宿主评估列表记录“忽略”，不创建 worker 工单；只有接收条件不匹配才在接收阶段返回 filtered / receive_conditions。
 
 每个通过接收条件与映射校验的 HTTP 请求生成新的 UUID 任务 ID；相同请求重复发送仍作为独立任务接收，不使用请求正文或外部 id 去重。同一已接收任务的内部重试仍复用该任务 ID。
+
+## HTTP 响应契约
+
+请求体默认上限为 100 MiB（104857600 字节），`maxBodyBytes` 可配置范围为 1024 至 104857600。
+成功接收返回 202：`{"id":"任务ID","status":"queued","duplicate":false}`；查询返回 id、status、attempts、updatedAt；重试成功返回 id、status。
+失败统一返回 `{"errorCode":"unauthorized","reason":"认证失败，请检查 Webhook 密钥"}`，reason 为中文。未匹配接收条件返回 422、errorCode 为 receive_conditions，不创建任务。其他错误保留相应的 400/401/404/405/409/413/415/429/503 状态码。

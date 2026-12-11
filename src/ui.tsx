@@ -50,6 +50,22 @@ const receiveCss = `
 .wb .wb-receive-rules .filter>button{padding:4px;min-width:28px}
 @container(max-width:650px){.wb .wb-receive-rules>.filter{grid-template-columns:1fr 1fr}.wb .wb-receive-rules>.wb-filter-labels{display:none}.wb .wb-receive-body{padding:12px}.wb .wb-receive-body>label{grid-template-columns:90px minmax(0,1fr);gap:8px!important}.wb .wb-receive-body>p{margin-left:0}}
 `;
+const mappingCss = `
+.wb .wb-json-fields{container-type:inline-size;gap:10px}
+.wb .wb-mapping-table{display:flex;flex-direction:column;gap:8px;min-width:0}
+.wb .wb-mapping-columns,.wb .wb-mapping-row{display:grid;grid-template-columns:minmax(0,1fr) 128px minmax(0,1.5fr) 28px;gap:8px;align-items:center}
+.wb .wb-mapping-columns{font-size:12px;line-height:18px;color:var(--dsw-alias-label-caption);padding:0}
+.wb .wb-mapping-row{padding:0;border:0;background:transparent}
+.wb .wb-mapping-row>label{gap:0;min-width:0}
+.wb .wb-mapping-row input,.wb .wb-mapping-row select{width:100%;min-width:0;height:32px}
+.wb .wb-mapping-row input{font:inherit}
+.wb .wb-mapping-mobile-label{display:none}
+.wb .wb-mapping-delete{display:flex;align-items:center;justify-content:center;width:28px;height:32px;min-width:28px;padding:4px}
+.wb .wb-mapping-delete:hover{color:var(--dsw-alias-state-error-primary,#d93025);background:var(--dsw-alias-bg-layer-3,#eee)}
+.wb .wb-mapping-delete:focus-visible{outline:2px solid var(--dsw-alias-brand-primary);outline-offset:2px}
+.wb .wb-mapping-empty{padding:16px 10px;border:1px dashed var(--dsw-alias-border-l3,#e5e7eb);border-radius:8px}
+@container(max-width:520px){.wb .wb-mapping-columns{display:none}.wb .wb-mapping-row{grid-template-columns:minmax(0,1fr) minmax(0,1fr) 28px;gap:8px}.wb .wb-mapping-row>label{gap:6px}.wb .wb-mapping-row>label:nth-child(3){grid-column:1 / 3;grid-row:2}.wb .wb-mapping-delete{grid-column:3;grid-row:1 / 3;align-self:center}.wb .wb-mapping-mobile-label{display:block;font-family:inherit;font-size:12px;color:var(--dsw-alias-label-caption)}}
+`;
 function EventExample({ event, auth, authHeader, receiver }: { event: string; auth: string; authHeader?: string; receiver?: Receiver }) {
   const custom = receiver?.inputMode === "custom";
   const body = Object.create(null);
@@ -149,7 +165,7 @@ function Select(props: React.SelectHTMLAttributes<HTMLSelectElement>) {
 export function Shell({ children }: React.PropsWithChildren) {
   return (
     <div className="wb">
-      <style>{css + receiveCss}</style>
+      <style>{css + receiveCss + mappingCss}</style>
       {children}
     </div>
   );
@@ -876,17 +892,18 @@ function EventReceiverConfig({ value: e, onChange }) {
 const fieldTypes = ['string','integer','boolean','array','object','number','null','any'];
 function JsonFields({ value = [], onChange }) {
   const edit = (i, patch) => onChange(value.map((row, j) => j === i ? { ...row, ...patch } : row));
-  return <section className="events">
+  return <section className="events wb-json-fields">
     <div className="wb-section-heading"><strong>JSON 字段映射</strong>
       <Button type="button" disabled={value.length>=100} onClick={()=>onChange([...value,{name:'',type:'string',expression:''}])}>+ 添加字段</Button></div>
-    <div style={{display:'grid',gridTemplateColumns:'minmax(100px,1fr) 110px minmax(140px,2fr) 40px',gap:8}}>
-      <small>字段名</small><small>数据类型</small><small>JSON 表达式</small><span />
-      {value.map((row,i) => <React.Fragment key={i}>
-        <Field aria-label="映射字段名" value={row.name} required placeholder="例如：text 或 payload.path" onChange={ev=>edit(i,{name:ev.target.value})} />
-        <Select aria-label="映射数据类型" value={row.type} onChange={ev=>edit(i,{type:ev.target.value})}>{fieldTypes.map(t=><option key={t} value={t}>{t}</option>)}</Select>
-        <Field aria-label="JSON 表达式" value={row.expression} required placeholder="例如：$.data.message" onChange={ev=>edit(i,{expression:ev.target.value})} />
-        <Button type="button" aria-label="删除映射字段" onClick={()=>onChange(value.filter((_,j)=>j!==i))}>×</Button>
-      </React.Fragment>)}
+    <div className="wb-mapping-table">
+      <div className="wb-mapping-columns" aria-hidden="true"><span>字段名</span><span>数据类型</span><span>JSON 表达式</span><span /></div>
+      {value.map((row,i) => <div className="wb-mapping-row" key={i}>
+        <Field label={<span className="wb-mapping-mobile-label">字段名</span>} aria-label="映射字段名" value={row.name} required placeholder="例如：amount" onChange={ev=>edit(i,{name:ev.target.value})} />
+        <label><span className="wb-mapping-mobile-label">数据类型</span><Select aria-label="映射数据类型" value={row.type} onChange={ev=>edit(i,{type:ev.target.value})}>{fieldTypes.map(t=><option key={t} value={t}>{t}</option>)}</Select></label>
+        <Field label={<span className="wb-mapping-mobile-label">JSON 表达式</span>} aria-label="JSON 表达式" value={row.expression} required placeholder="例如：$.data.message" onChange={ev=>edit(i,{expression:ev.target.value})} />
+        <Button className="wb-mapping-delete" type="button" aria-label="删除映射字段" title="删除字段" onClick={()=>onChange(value.filter((_,j)=>j!==i))}>×</Button>
+      </div>)}
+      {!value.length && <p className="wb-mapping-empty">添加字段，将请求中的 JSON 数据映射到任务字段。</p>}
     </div>
   </section>;
 }
